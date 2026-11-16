@@ -1,0 +1,1 @@
+Lire [../docs/PROMPT_AGENT.md](../docs/PROMPT_AGENT.md) avant toute tâche.
