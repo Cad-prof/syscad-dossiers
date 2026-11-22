@@ -3,6 +3,7 @@ package sn.syscad.dossiers.security;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -11,6 +12,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfiguration {
   @Bean
   FilterRegistrationBean<IdentityFilter> identityFilterRegistration(IdentityFilter identityFilter) {
@@ -21,7 +23,8 @@ public class SecurityConfiguration {
   }
 
   @Bean
-  SecurityFilterChain securityFilterChain(HttpSecurity http, IdentityFilter identityFilter)
+  SecurityFilterChain securityFilterChain(
+      HttpSecurity http, IdentityFilter identityFilter, ProblemResponseWriter problemResponseWriter)
       throws Exception {
     return http.csrf(csrf -> csrf.disable())
         .sessionManagement(
@@ -38,6 +41,16 @@ public class SecurityConfiguration {
                     .permitAll()
                     .anyRequest()
                     .authenticated())
+        .exceptionHandling(
+            exceptions ->
+                exceptions.accessDeniedHandler(
+                    (request, response, exception) ->
+                        problemResponseWriter.write(
+                            response,
+                            org.springframework.http.HttpStatus.FORBIDDEN,
+                            "Forbidden",
+                            "Le rôle fourni ne permet pas cette opération.",
+                            "ROLE_INSUFFISANT")))
         .addFilterBefore(identityFilter, UsernamePasswordAuthenticationFilter.class)
         .build();
   }

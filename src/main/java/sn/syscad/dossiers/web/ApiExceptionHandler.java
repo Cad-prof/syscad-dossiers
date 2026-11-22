@@ -2,6 +2,8 @@ package sn.syscad.dossiers.web;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -25,5 +27,23 @@ public class ApiExceptionHandler {
         "Not Found",
         "La ressource demandée est introuvable.",
         "RESSOURCE_INTROUVABLE");
+  }
+
+  @ExceptionHandler(MethodArgumentNotValidException.class)
+  public ProblemDetail handleValidation(MethodArgumentNotValidException exception) {
+    return ProblemDetails.create(
+        HttpStatus.BAD_REQUEST,
+        "Bad Request",
+        "Un ou plusieurs champs sont invalides.",
+        "REQUETE_INVALIDE");
+  }
+
+  @ExceptionHandler(HttpMessageNotReadableException.class)
+  public ProblemDetail handleUnreadable(HttpMessageNotReadableException exception) {
+    return ProblemDetails.create(
+        HttpStatus.BAD_REQUEST,
+        "Bad Request",
+        "Le corps de la requête est invalide.",
+        "REQUETE_INVALIDE");
   }
 }
