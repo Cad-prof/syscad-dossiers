@@ -1,5 +1,6 @@
 package sn.syscad.dossiers.persistence;
 
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -58,9 +59,9 @@ public class JdbcDepotDossier implements DepotDossier {
         json(dossier.proprietaires()),
         dossier.notes(),
         dossier.versionId(),
-        dossier.creeLe(),
+        Timestamp.from(dossier.creeLe()),
         dossier.creePar(),
-        dossier.lastUpdated(),
+        Timestamp.from(dossier.lastUpdated()),
         dossier.misAJourPar());
     enregistrerVersion(dossier, action);
   }
@@ -80,7 +81,7 @@ public class JdbcDepotDossier implements DepotDossier {
             json(dossier.proprietaires()),
             dossier.notes(),
             dossier.versionId(),
-            dossier.lastUpdated(),
+            Timestamp.from(dossier.lastUpdated()),
             dossier.misAJourPar(),
             dossier.id(),
             versionAttendue);
@@ -108,7 +109,7 @@ public class JdbcDepotDossier implements DepotDossier {
         statut.source(),
         statut.reference(),
         statut.versionId(),
-        statut.creeLe(),
+        Timestamp.from(statut.creeLe()),
         statut.creePar());
   }
 
@@ -150,7 +151,7 @@ public class JdbcDepotDossier implements DepotDossier {
         """,
         dossier.id(),
         dossier.versionId(),
-        dossier.lastUpdated(),
+        Timestamp.from(dossier.lastUpdated()),
         dossier.misAJourPar(),
         action,
         json(

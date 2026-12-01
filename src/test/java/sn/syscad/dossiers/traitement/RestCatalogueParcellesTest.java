@@ -111,13 +111,14 @@ class RestCatalogueParcellesTest {
                     {"contenu":[{"id":"1b671a64-40d5-491e-99b0-da01ff1f3341",
                                  "referenceCadastrale":"REF-01",
                                  "commune":"Commune factice"}],
-                     "page":2,"taille":10,"total":1}
+                     "page":2,"taille":10,"totalElements":1}
                     """)));
 
     var page = catalogue.rechercher("Commune factice", "REF-01", 2, 10, "request-search");
 
     assertThat(page.contenu()).hasSize(1);
     assertThat(page.contenu().get(0).referenceCadastrale()).isEqualTo("REF-01");
+    assertThat(page.totalElements()).isEqualTo(1);
     wireMock.verify(
         getRequestedFor(urlPathEqualTo("/api/v1/parcelles"))
             .withHeader("X-Request-Id", equalTo("request-search")));

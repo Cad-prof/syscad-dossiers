@@ -7,10 +7,12 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import sn.syscad.dossiers.api.DemandeResumeResponse;
 import sn.syscad.dossiers.api.DossierResponse;
 import sn.syscad.dossiers.api.MetaResponse;
 import sn.syscad.dossiers.api.PageResponse;
 import sn.syscad.dossiers.api.ParcelleResponse;
+import sn.syscad.dossiers.api.PieceResponse;
 import sn.syscad.dossiers.api.ProprietaireRequest;
 import sn.syscad.dossiers.api.ProprietaireResponse;
 import sn.syscad.dossiers.api.PutDossierRequest;
@@ -18,6 +20,7 @@ import sn.syscad.dossiers.api.StatutRequest;
 import sn.syscad.dossiers.api.StatutResponse;
 import sn.syscad.dossiers.api.VersionDossierResponse;
 import sn.syscad.dossiers.domain.Dossier;
+import sn.syscad.dossiers.domain.Piece;
 import sn.syscad.dossiers.domain.Proprietaire;
 import sn.syscad.dossiers.domain.StatutParcelle;
 import sn.syscad.dossiers.persistence.JdbcDepotDossier.DossierSnapshot;
@@ -35,16 +38,22 @@ public class DossierService {
       "Informations administratives à titre informatif. Elles ne constituent ni une décision juridique ni une décision foncière.";
 
   private final DepotDossier depot;
+  private final DepotDemande depotDemandes;
+  private final DepotPieces depotPieces;
   private final JournalOperations journal;
   private final CatalogueParcelles catalogue;
   private final ObjectMapper objectMapper;
 
   public DossierService(
       DepotDossier depot,
+      DepotDemande depotDemandes,
+      DepotPieces depotPieces,
       JournalOperations journal,
       CatalogueParcelles catalogue,
       ObjectMapper objectMapper) {
     this.depot = depot;
+    this.depotDemandes = depotDemandes;
+    this.depotPieces = depotPieces;
     this.journal = journal;
     this.catalogue = catalogue;
     this.objectMapper = objectMapper;
@@ -110,7 +119,17 @@ public class DossierService {
 
   @Transactional
   public DossierResponse consulter(UUID parcelleId, UserIdentity identity, String requestId) {
-    Dossier dossier = trouver(parcelleId);
+    Dossier dossier =
+        depot
+            .trouverParParcelle(parcelleId)
+            .orElseGet(
+                () -> {
+                  catalogue.obtenirFiche(parcelleId, requestId);
+                  throw new ApiException(
+                      HttpStatus.NOT_FOUND,
+                      "DOSSIER_INTROUVABLE",
+                      "Aucun dossier n'existe pour cette parcelle.");
+                });
     ParcelleResponse parcelle = null;
     List<String> avertissements = new ArrayList<>();
     try {
@@ -204,6 +223,15 @@ public class DossierService {
 
   public DossierResponse reponse(
       Dossier dossier, UserRole role, ParcelleResponse parcelle, List<String> avertissements) {
+    return reponse(dossier, role, parcelle, avertissements, true);
+  }
+
+  private DossierResponse reponse(
+      Dossier dossier,
+      UserRole role,
+      ParcelleResponse parcelle,
+      List<String> avertissements,
+      boolean inclureRessourcesLiees) {
     boolean masquer = role == UserRole.AUTORITE_VALIDATION;
     List<ProprietaireResponse> proprietaires =
         dossier.proprietaires().stream()
@@ -218,6 +246,24 @@ public class DossierService {
                         masquer ? null : proprietaire.contact()))
             .toList();
     List<StatutResponse> statuts = dossier.statuts().stream().map(this::statutResponse).toList();
+    List<DemandeResumeResponse> demandes =
+        inclureRessourcesLiees
+            ? depotDemandes.listerPourDossier(dossier.parcelleId()).stream()
+                .map(
+                    demande ->
+                        new DemandeResumeResponse(
+                            demande.id(),
+                            demande.numeroSuivi(),
+                            demande.type(),
+                            demande.etat(),
+                            demande.creeLe(),
+                            demande.lastUpdated()))
+                .toList()
+            : List.of();
+    List<PieceResponse> pieces =
+        inclureRessourcesLiees
+            ? depotPieces.lister(dossier.id()).stream().map(this::pieceResponse).toList()
+            : List.of();
     return new DossierResponse(
         dossier.id(),
         dossier.parcelleId(),
@@ -226,7 +272,8 @@ public class DossierService {
         parcelle,
         proprietaires,
         statuts,
-        List.of(),
+        demandes,
+        pieces,
         masquer ? null : dossier.notes(),
         new MetaResponse(dossier.versionId(), dossier.lastUpdated()),
         List.copyOf(avertissements),
@@ -256,7 +303,7 @@ public class DossierService {
           version.date(),
           version.auteur(),
           version.action(),
-          reponse(dossier, role, null, List.of()));
+          reponse(dossier, role, null, List.of(), false));
     } catch (JacksonException exception) {
       throw new IllegalStateException("Impossible de lire une version du dossier.", exception);
     }
@@ -312,6 +359,19 @@ public class DossierService {
         statut.versionId(),
         statut.creeLe(),
         statut.creePar());
+  }
+
+  private PieceResponse pieceResponse(Piece piece) {
+    return new PieceResponse(
+        piece.id(),
+        piece.nomOriginal(),
+        piece.typeMime(),
+        piece.taille(),
+        piece.sha256(),
+        piece.type(),
+        piece.description(),
+        piece.deposeLe(),
+        piece.deposePar());
   }
 
   private ApiException versionObsolete() {

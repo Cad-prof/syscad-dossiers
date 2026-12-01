@@ -1,13 +1,14 @@
 services:
   db:
     image: postgres:16
+    profiles: ["container-db"]
     container_name: syscad-dossiers-db
     environment:
       POSTGRES_DB: syscad_dossiers
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD}
-      DOSSIERS_OWNER_PASSWORD: ${DOSSIERS_OWNER_PASSWORD}
-      DOSSIERS_APP_PASSWORD: ${DOSSIERS_APP_PASSWORD}
+      DOSSIERS_OWNER_PASSWORD: ${DB_MIGRATION_PASSWORD}
+      DOSSIERS_APP_PASSWORD: ${DB_APP_PASSWORD}
     ports:
       - "5434:5432"
     volumes:

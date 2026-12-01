@@ -7,6 +7,8 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
@@ -14,6 +16,13 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfiguration {
+  @Bean
+  UserDetailsService disabledPasswordAuthentication() {
+    return username -> {
+      throw new UsernameNotFoundException("L'authentification par mot de passe n'est pas activée.");
+    };
+  }
+
   @Bean
   FilterRegistrationBean<IdentityFilter> identityFilterRegistration(IdentityFilter identityFilter) {
     FilterRegistrationBean<IdentityFilter> registration =
@@ -36,7 +45,10 @@ public class SecurityConfiguration {
                         "/actuator/health",
                         "/actuator/health/**",
                         "/actuator/info",
+                        "/v3/api-docs",
+                        "/v3/api-docs.yaml",
                         "/v3/api-docs/**",
+                        "/swagger-ui.html",
                         "/swagger-ui/**")
                     .permitAll()
                     .anyRequest()

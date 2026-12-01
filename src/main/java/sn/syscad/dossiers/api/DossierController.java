@@ -107,14 +107,12 @@ public class DossierController {
     if (version.length() < 3
         || version.charAt(0) != '"'
         || version.charAt(version.length() - 1) != '"') {
-      throw new ApiException(
-          HttpStatus.PRECONDITION_FAILED, "VERSION_OBSOLETE", "La valeur If-Match est invalide.");
+      return -1;
     }
     try {
       return Integer.valueOf(version.substring(1, version.length() - 1));
     } catch (NumberFormatException exception) {
-      throw new ApiException(
-          HttpStatus.PRECONDITION_FAILED, "VERSION_OBSOLETE", "La valeur If-Match est invalide.");
+      return -1;
     }
   }
 

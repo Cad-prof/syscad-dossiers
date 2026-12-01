@@ -25,4 +25,8 @@ Des index couvrent la liste par parcelle/état, le demandeur et le type/état. L
 
 ## Phase 3 — Pièces
 
-La table `dossier.piece` ne conserve que les métadonnées et un identifiant UUID de stockage. Le contenu est stocké hors base sous un nom UUID généré; aucun chemin n'est dérivé du nom de fichier reçu.
+| Table | Rôle et contraintes |
+| --- | --- |
+| `dossier.piece` | Métadonnées de pièces liées au dossier et éventuellement à une demande. Type MIME autorisé, taille entre 1 octet et 5 Mo. |
+
+Le contenu est stocké hors base sous un nom UUID généré; aucun chemin n'est dérivé du nom de fichier reçu. Voir [ADR 003](./adr/003-stockage-des-pieces-et-demo.md) pour les limites du stockage local.

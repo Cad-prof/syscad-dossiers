@@ -23,7 +23,10 @@ public class RequestIdFilter extends OncePerRequestFilter {
       HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
       throws ServletException, IOException {
     String requestId = request.getHeader(HEADER_NAME);
-    if (requestId == null || requestId.isBlank()) {
+    if (requestId == null
+        || requestId.isBlank()
+        || requestId.length() > 200
+        || !requestId.matches("[A-Za-z0-9._:-]+")) {
       requestId = UUID.randomUUID().toString();
     }
 

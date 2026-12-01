@@ -1,5 +1,6 @@
 package sn.syscad.dossiers.persistence;
 
+import java.sql.Timestamp;
 import java.time.Instant;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -28,7 +29,7 @@ public class JdbcJournalOperations implements JournalOperations {
           (date_operation, auteur, role, type_operation, objet_type, objet_id, justification, request_id)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """,
-        Instant.now(),
+        Timestamp.from(Instant.now()),
         identity.userId(),
         identity.role().name(),
         typeOperation,

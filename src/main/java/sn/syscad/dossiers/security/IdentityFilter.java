@@ -38,7 +38,11 @@ public class IdentityFilter extends OncePerRequestFilter {
       throws ServletException, IOException {
     String userId = request.getHeader("X-User-Id");
     String roleHeader = request.getHeader("X-User-Role");
-    if (userId == null || userId.isBlank() || roleHeader == null || roleHeader.isBlank()) {
+    if (userId == null
+        || userId.isBlank()
+        || userId.length() > 200
+        || roleHeader == null
+        || roleHeader.isBlank()) {
       problemResponseWriter.write(
           response,
           HttpStatus.UNAUTHORIZED,
