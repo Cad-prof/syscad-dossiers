@@ -22,17 +22,11 @@ public class OpenApiConfiguration {
         .components(
             new Components()
                 .addSecuritySchemes(
-                    "userId",
+                    "bearerAuth",
                     new SecurityScheme()
-                        .type(SecurityScheme.Type.APIKEY)
-                        .in(SecurityScheme.In.HEADER)
-                        .name("X-User-Id"))
-                .addSecuritySchemes(
-                    "userRole",
-                    new SecurityScheme()
-                        .type(SecurityScheme.Type.APIKEY)
-                        .in(SecurityScheme.In.HEADER)
-                        .name("X-User-Role")))
-        .addSecurityItem(new SecurityRequirement().addList("userId").addList("userRole"));
+                        .type(SecurityScheme.Type.HTTP)
+                        .scheme("bearer")
+                        .bearerFormat("JWT")))
+        .addSecurityItem(new SecurityRequirement().addList("bearerAuth"));
   }
 }

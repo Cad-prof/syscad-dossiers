@@ -1,5 +1,6 @@
 package sn.syscad.dossiers.security;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -9,13 +10,38 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfiguration {
+  @Bean
+  JwtDecoder jwtDecoder(
+      @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri}") String jwkSetUri,
+      @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String issuer,
+      @Value("${syscad.security.jwt.audience}") String audience) {
+    NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
+    OAuth2TokenValidator<Jwt> audienceValidator =
+        token ->
+            token.getAudience().contains(audience)
+                ? org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.success()
+                : org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.failure(
+                    new OAuth2Error("invalid_token", "Required audience is missing.", null));
+    decoder.setJwtValidator(
+        new DelegatingOAuth2TokenValidator<>(
+            JwtValidators.createDefaultWithIssuer(issuer), audienceValidator));
+    return decoder;
+  }
+
   @Bean
   UserDetailsService disabledPasswordAuthentication() {
     return username -> {
@@ -55,15 +81,26 @@ public class SecurityConfiguration {
                     .authenticated())
         .exceptionHandling(
             exceptions ->
-                exceptions.accessDeniedHandler(
-                    (request, response, exception) ->
-                        problemResponseWriter.write(
-                            response,
-                            org.springframework.http.HttpStatus.FORBIDDEN,
-                            "Forbidden",
-                            "Le rôle fourni ne permet pas cette opération.",
-                            "ROLE_INSUFFISANT")))
-        .addFilterBefore(identityFilter, UsernamePasswordAuthenticationFilter.class)
+                exceptions
+                    .authenticationEntryPoint(
+                        (request, response, exception) ->
+                            problemResponseWriter.write(
+                                response,
+                                org.springframework.http.HttpStatus.UNAUTHORIZED,
+                                "Unauthorized",
+                                "Un jeton Bearer valide est requis.",
+                                "NON_AUTHENTIFIE"))
+                    .accessDeniedHandler(
+                        (request, response, exception) ->
+                            problemResponseWriter.write(
+                                response,
+                                org.springframework.http.HttpStatus.FORBIDDEN,
+                                "Forbidden",
+                                "Le rôle fourni ne permet pas cette opération.",
+                                "ROLE_INSUFFISANT")))
+        .oauth2ResourceServer(
+            resource -> resource.jwt(org.springframework.security.config.Customizer.withDefaults()))
+        .addFilterAfter(identityFilter, BearerTokenAuthenticationFilter.class)
         .build();
   }
 }

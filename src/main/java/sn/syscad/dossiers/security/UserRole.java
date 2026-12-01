@@ -10,7 +10,7 @@ public enum UserRole {
   UTILISATEUR_AUTORISE,
   GESTIONNAIRE_DOSSIERS;
 
-  public static Optional<UserRole> fromHeader(String value) {
+  public static Optional<UserRole> fromClaim(String value) {
     return Arrays.stream(values()).filter(role -> role.name().equals(value)).findFirst();
   }
 }
